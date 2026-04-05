@@ -1,0 +1,126 @@
+There are three different things people call “az deploy”:
+Command 			What it does 					Risk
+az webapp deploy 	Uploads app artifact only		✅ Safe
+az webapp up		Creates infra + deploys			⚠️ Risky
+ARM/Bicep deploy	Declarative infra				⚠️ Depends
+
+
+az webapp up \
+  --resource-group <rg-name> \
+  --name <unique-app-name> \
+  --runtime "JAVA:17-java17" \
+  --location <azure-region>
+
+
+
+✅ What this does (automatically)
+Azure will:
+
+✅ Create a Resource Group (if it doesn’t exist)
+✅ Create an App Service Plan
+✅ Create an App Service
+✅ Configure Java runtime
+✅ Deploy your app from the current folder
+
+👉 This is the best command for quick testing / POC / experiments.
+
+
+Real dev deploy example:
++ az webapp deploy --resource-group rg-iot-dev-eus --name ase-app-iot-dev-eus --src-path app.jar --type jar --track-status false
+
+
+
+-- Check existing plan (!!!!!!!!!!!!! Returns nothing):
+az appservice plan show --name app-iot-dev-eus --resource-group rg-iot-dev-eus --query reserved
+
+or
+
+az appservice plan show \
+  --name app-iot-dev-eus \
+  --resource-group rg-iot-dev-eus \
+  --query reserved
+
+
+-------------------------------------------------
+!!! do not use the command below. It creates infrastructure!!
+za webapp up 
+
+
+Use the command below if you need to deploy an app to the existing App Plan
+
+Create an App Service Using an Existing Plan (Azure CLI)
+az webapp create \
+  --plan app-iot-dev-eus \
+  --resource-group rg-iot-dev-eus \
+  --name app-iot-dev-eus \
+  --runtime "JAVA:17-java17"
+  --location eastus
+  
+  
+  
+  -------------------Apply env variables-------------------------------------
+  
+az webapp config appsettings set \
+  --resource-group <rg> \
+  --name <app-name> \
+  --settings \
+    VAR_ONE=value1 \
+    VAR_TWO=value2 \
+    VAR_THREE=value3
+
+
+---------------------Coping settings (env variables. and other ???)------------------------
+
+az webapp config appsettings list \
+  --resource-group <rg> \
+  --name app-a \
+  --output json > appsettings.json
+
+az webapp config appsettings set \
+  --resource-group <rg> \
+  --name app-b \
+  --settings @appsettings.json
+
+ 
+---------------------Deleting app-------------------------- 
+Deploy App service:
+az webapp deploy \
+  --resource-group rg-iot-dev-eus \
+  --name app-iot-dev-eus \
+  --src-path target/app.jar \
+  --type jar
+
+
+Delete only web app:
+az webapp delete --resource-group rg-iot-dev-eus --name app-iot-dev-eus
+
+
+!!!!!!!!!!!! Billing info !!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+Azure bills for compute (App Service Plan), not for the Web App resource.
+
+✅ You are already paying for the plan
+✅ Adding a Web App does not increase cost
+
+App Service Plan = the server
+
+CPU
+Memory
+OS (Linux / Windows)
+Scaling rules
+Pricing tier (B1, S1, P1v2, etc.)
+
+💰 This is the only thing that costs money
+
+
+App Service = just an application
+
+Your Java app
+Your config
+Your deployment
+
+✅ Web Apps themselves are free
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
